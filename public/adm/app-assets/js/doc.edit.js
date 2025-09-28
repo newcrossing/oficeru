@@ -4,7 +4,7 @@ $(document).ready(function () {
         selectYears: true,
         selectMonths: true,
         min: new Date(1991, 1, 1),
-        max: new Date(2025, 7, 14),
+        max: new Date(2030, 7, 14),
         selectYears: 30,
 
         today: 'Сегодня',
@@ -23,6 +23,7 @@ $(document).ready(function () {
             "Пт",
             "Сб"
         ],
+
         monthsFull: [
             "Январь",
             "Февраль",
@@ -37,8 +38,5 @@ $(document).ready(function () {
             "Ноябрь",
             "Декабрь"
         ],
-
     });
-
-
 });
