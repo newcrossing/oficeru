@@ -188,7 +188,8 @@ class ProfileController extends Controller
             Activity::add('Пользователь изменил пароль');
         }
         //dd($data);
-        $user->fill($data);
+        // заполняем только разрешённые поля, а не всё из запроса
+        $user->fill($request->only(['name']));
         $user->save();
 
         Activity::add('Пользователь изменил профиль');

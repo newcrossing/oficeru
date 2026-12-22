@@ -22,7 +22,6 @@ use App\Http\Controllers\CKEditorController;
 use App\Models\Tag;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use App\Http\Controllers\ProfileController;
 use Carbon\Carbon;
@@ -50,16 +49,8 @@ Route::get('/docs/{id}', function($id){
     return Redirect::to('/doc/'.$id, 301);
 });
 
-Route::prefix('comments')->group(function() {
+Route::prefix('comments')->middleware('auth')->group(function() {
     Route::post('store', [CommentController::class, 'store']);
-});
-
-Route::get('/test2', function(){
-    $article = \App\Models\Post::find(630);
-//    print $article->comments;
-    foreach($article->comments as $comment){
-        print $comment->content;
-    }
 });
 
 Route::get('/post', [PostController::class, 'listing'])->name('post.list');
@@ -123,7 +114,7 @@ Route::middleware(['role:admin'])->prefix('admin')->group(
     }
 );
 
-Route::post('ckeditor/upload', [CKEditorController::class, 'upload'])->name('ckeditor.image-upload');
+Route::middleware('role:admin')->post('ckeditor/upload', [CKEditorController::class, 'upload'])->name('ckeditor.image-upload');
 
 Auth::routes(
     [
@@ -137,10 +128,4 @@ Auth::routes(
 );
 
 Route::get('logout', [LoginController::class, 'logout'])->name('logout');
-
-Route::get('/test', function () {
-    //echo URL::signedRoute('unsubscribe', ['user' => 3549]);
-    phpinfo();
-    //print  App::environment('local');
-});
 

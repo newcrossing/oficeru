@@ -101,8 +101,6 @@ class User extends Authenticatable
         'notify_doc',
         'notify_vst',
         'notify_edit',
-        'token',
-        'is_verified',
     ];
 
     /**
