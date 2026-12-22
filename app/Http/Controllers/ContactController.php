@@ -4,14 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Helpers\Activity;
 use App\Mail\ContactMail;
-use Illuminate\Support\Facades\Log;
-use App\Mail\NewDocMail;
-use App\Mail\VerificationEmail;
-use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
 
 class ContactController extends Controller
 {
@@ -27,11 +21,11 @@ class ContactController extends Controller
 
     public function send(Request $request)
     {
-        Log::notice('Отправка сообщения через контакт', $request->all());
+       // Log::notice('Отправка сообщения через контакт', $request->all());
         $request->validate([
-            'name' => 'required|min:3',
-            'email' => 'required|email',
-            'text' => 'required',
+            'name' => 'required|string|min:3|max:255',
+            'email' => 'required|email|max:255',
+            'text' => 'required|string|max:5000',
             'captcha' => 'required|captcha',
         ], [
             'name.required' => 'Название должно быть заполнено!',
@@ -40,14 +34,16 @@ class ContactController extends Controller
             'captcha.captcha' => 'Неверно введена капча. Робот?',
         ]);
 
-        $data['name'] = $request->name;
-        $data['email'] = $request->email;
-        $data['text'] = $request->text;
+        $data = [
+            'name' => $request->input('name'),
+            'email' => $request->input('email'),
+            'text' => $request->input('text'),
+        ];
 
-        Mail::to('newcrossing@gmail.com')->queue(new ContactMail($data));
+        Mail::to(config('mail.contact_address'))->queue(new ContactMail($data));
 
-        Activity::add('Отправлено сообщение через Контакт от  ' . $request->email);
-        Log::info('Отправлено сообщение через Контакт', $request->headers->all());
+        // email попадает в HTML-журнал админки, поэтому экранируем
+        Activity::add('Отправлено сообщение через Контакт от ' . e($data['email']));
 
         return redirect()->route('contact.ok')->with('success', 'Сохранено.');
     }

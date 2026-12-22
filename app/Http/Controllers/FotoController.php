@@ -3,15 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Foto;
-use Illuminate\Http\Request;
 
 class FotoController extends Controller
 {
-    //
-    public function destroy($id)
+    public function destroy(int $id)
     {
-        $foto = Foto::find($id);
-        $foto->delete();
+        // один UPDATE (soft delete) без выборки модели; 0 строк — значит фото нет
+        if (!Foto::whereKey($id)->delete()) {
+            abort(404);
+        }
 
         return redirect()->back()->with('success', 'Фото удалено.');
     }
