@@ -1,8 +1,12 @@
+## Стек
+``php 8.1`` ``mysql 8.0`` ``composer 2.4.3``
 
 
 ## Настройки
 
-composer install
+
+1. ``php composer.phar install``
+2. 
 npm install
 php artisan storage:link
 
