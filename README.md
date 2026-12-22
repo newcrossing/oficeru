@@ -1,21 +1,19 @@
 ## Стек
-``php 8.1`` ``mysql 8.0`` ``composer 2.4.3``
 
+``php 8.1`` ``mysql 8.0`` ``composer 2.4.3``
 
 ## Настройки
 
-
 1. ``php composer.phar install``
-2. 
-npm install
-php artisan storage:link
+2. ``php artisan storage:link``
+3. ``php artisan optimize:clear``
+
+## Полезное
 
 php artisan down --secret=YOUR_SECRET_HERE
 
 git commit -m "Первый коммит"
 git stash
-
-php artisan optimize:clear
 
 для перезапуска мантикоры
 searchd --stop
