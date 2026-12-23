@@ -46,10 +46,17 @@ class NewUserController extends Controller
         $data['VerificationEmail'] = URL::signedRoute('verification_email', ['email' => $data['email']]);
         Mail::to($data['email'])->queue(new VerificationEmail($data));
 
+
         Log::info(sprintf('Регистрация на сайте (с сайта %s): %s', $from, $email));
         return response()->json(array('success' => true));
     }
 
+    /**
+     * Выгружает содержимое всех таблиц с префиксом upr_ в формате JSON.
+     * Ключ — имя таблицы, значение — коллекция всех её записей.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function db()
     {
         // $t =  DB::setDatabaseName('fizo23')->table('upr_1')->get();
@@ -59,13 +66,14 @@ class NewUserController extends Controller
 
         $data = [];
 
+        // получаем список таблиц вида upr_*
         $tables = DB::select('show tables  LIKE "upr_%"');
         foreach ($tables as $table) {
+            // в строке результата одно поле — имя таблицы, оно и станет ключом
             foreach ($table as $key => $value)
 
+                // выбираем все записи таблицы и складываем в общий массив
                 $data[$value] =  DB::table($value)->get();
-              //  echo $value;
-            //dd($table);
         }
          return response()->json($data);
     }
