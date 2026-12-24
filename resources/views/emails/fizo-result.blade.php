@@ -1,4 +1,10 @@
-@component('mail::message')
+@component('mail::layout')
+@slot('header')
+@component('mail::header', ['url' => 'https://fizo2023.oficeru.ru'])
+Физо.Офицеру.ру
+@endcomponent
+@endslot
+
 # Результаты по физической подготовке
 
 Дата сдачи: **{{ $data['date'] }}**
@@ -20,4 +26,9 @@
 Уровень: {{ $data['lv'] !== '' ? $data['lv'] : '—' }}
 </div>
 
+@slot('footer')
+@component('mail::footer')
+© {{ date('Y') }} Физо.Офицеру.ру. Все права защищены.
+@endcomponent
+@endslot
 @endcomponent

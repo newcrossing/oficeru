@@ -152,6 +152,17 @@ class FizoResultApiTest extends TestCase
         $this->assertStringContainsString('244', $html);
         $this->assertStringContainsString('высший уровень', $html);
         $this->assertStringContainsString('24.12.2026', $html);
+
+        $tableStart = strpos($html, 'class="table"');
+        $this->assertNotFalse($tableStart);
+        $tableHtml = substr($html, $tableStart, strpos($html, '</table>', $tableStart) - $tableStart + 8);
+
+        $this->assertStringNotContainsString('Оценка', $tableHtml);
+        $this->assertStringNotContainsString('Уровень', $tableHtml);
+        $this->assertStringContainsString('Оценка: 5', preg_replace('/\s+/', ' ', strip_tags($html)));
+        $this->assertStringContainsString('Уровень: высший уровень', preg_replace('/\s+/', ' ', strip_tags($html)));
+        $this->assertStringContainsString('font-size: 20px', $html);
+        $this->assertMatchesRegularExpression('/class="header".*?https:\/\/fizo2023\.oficeru\.ru.*?Физо\.Офицеру\.ру/s', $html);
     }
 
     public function testInvalidEmailIsRejected(): void
