@@ -37,7 +37,7 @@ class FizoResultApiTest extends TestCase
     {
         Mail::fake();
 
-        $response = $this->postJson('/api/v1/fizo', $this->payload());
+        $response = $this->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
 
         $response->assertOk()->assertJson(['success' => true]);
 
@@ -52,6 +52,33 @@ class FizoResultApiTest extends TestCase
                 && $mail->data['oc'] === '5'
                 && $mail->data['lv'] === 'высший уровень';
         });
+    }
+
+    public function testJsonStringInJsonRezIsAccepted(): void
+    {
+        Mail::fake();
+
+        $response = $this->postJson('/api/v1/fizo', [
+            'json_rez' => json_encode($this->payload(), JSON_UNESCAPED_UNICODE),
+        ]);
+
+        $response->assertOk()->assertJson(['success' => true]);
+
+        Mail::assertSent(FizoResultMail::class, function (FizoResultMail $mail) {
+            return $mail->hasTo('newcrossing@gmail.com')
+                && count($mail->data['exercises']) === 5
+                && $mail->data['bl'] === '244';
+        });
+    }
+
+    public function testInvalidJsonRezIsRejected(): void
+    {
+        Mail::fake();
+
+        $response = $this->postJson('/api/v1/fizo', ['json_rez' => 'not json']);
+
+        $response->assertStatus(422)->assertJson(['success' => false]);
+        Mail::assertNothingSent();
     }
 
     public function testMailableRendersMarkdownTable(): void
@@ -78,7 +105,9 @@ class FizoResultApiTest extends TestCase
     {
         Mail::fake();
 
-        $response = $this->postJson('/api/v1/fizo', $this->payload(['email' => 'not-an-email']));
+        $response = $this->postJson('/api/v1/fizo', [
+            'json_rez' => $this->payload(['email' => 'not-an-email']),
+        ]);
 
         $response->assertStatus(422)->assertJson(['success' => false]);
         Mail::assertNothingSent();

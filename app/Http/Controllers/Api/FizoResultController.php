@@ -20,7 +20,9 @@ class FizoResultController extends Controller
      */
     public function send(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        $payload = $this->payload($request);
+
+        $validator = Validator::make($payload, [
             'email' => 'required|email|max:255',
         ]);
 
@@ -33,13 +35,13 @@ class FizoResultController extends Controller
             ], 422);
         }
 
-        $email = (string) $request->input('email');
+        $email = (string) $payload['email'];
 
         $data = [
-            'exercises' => $this->collectExercises($request),
-            'bl' => $this->clean($request->input('bl')),
-            'oc' => $this->clean($request->input('oc')),
-            'lv' => $this->clean($request->input('lv')),
+            'exercises' => $this->collectExercises($payload),
+            'bl' => $this->clean($payload['bl'] ?? null),
+            'oc' => $this->clean($payload['oc'] ?? null),
+            'lv' => $this->clean($payload['lv'] ?? null),
         ];
 
         try {
@@ -59,23 +61,45 @@ class FizoResultController extends Controller
     }
 
     /**
-     * Собирает упражнения из полей upN / reN / blN.
+     * Достаёт данные из переменной json_rez (массив или JSON-строка).
+     * Если json_rez отсутствует — использует корневые поля запроса.
      *
      * @param Request $request
      * @return array
      */
-    private function collectExercises(Request $request): array
+    private function payload(Request $request): array
+    {
+        if ($request->exists('json_rez')) {
+            $jsonRez = $request->input('json_rez');
+
+            if (is_string($jsonRez)) {
+                $jsonRez = json_decode($jsonRez, true);
+            }
+
+            return is_array($jsonRez) ? $jsonRez : [];
+        }
+
+        return $request->all();
+    }
+
+    /**
+     * Собирает упражнения из полей upN / reN / blN.
+     *
+     * @param array $payload
+     * @return array
+     */
+    private function collectExercises(array $payload): array
     {
         $exercises = [];
 
-        foreach ($request->all() as $key => $value) {
+        foreach ($payload as $key => $value) {
             if (preg_match('/^up(\d+)$/', (string) $key, $matches)) {
                 $number = $matches[1];
 
                 $exercises[(int) $number] = [
                     'name' => $this->clean($value),
-                    'result' => $this->clean($request->input('re' . $number)),
-                    'score' => $this->clean($request->input('bl' . $number)),
+                    'result' => $this->clean($payload['re' . $number] ?? null),
+                    'score' => $this->clean($payload['bl' . $number] ?? null),
                 ];
             }
         }
