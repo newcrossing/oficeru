@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Validator;
 
 class FizoResultController extends Controller
 {
+    private const ALLOWED_ORIGIN = 'https://fizo2023.oficeru.ru';
+
     /**
      * Принимает JSON с результатами сдачи нормативов (ФИЗО)
      * и отправляет их табличным письмом на указанный e-mail.
@@ -20,6 +22,19 @@ class FizoResultController extends Controller
      */
     public function send(Request $request)
     {
+        if (!$this->isAllowedOrigin($request)) {
+            Log::warning('Отклонён запрос отправки результатов ФИЗО с недопустимого источника', [
+                'origin' => $request->headers->get('Origin'),
+                'referer' => $request->headers->get('Referer'),
+                'ip' => $request->ip(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Доступ запрещён',
+            ], 403);
+        }
+
         $payload = $this->payload($request);
 
         $validator = Validator::make($payload, [
@@ -38,6 +53,7 @@ class FizoResultController extends Controller
         $email = (string) $payload['email'];
 
         $data = [
+            'date' => now()->format('d.m.Y'),
             'exercises' => $this->collectExercises($payload),
             'bl' => $this->clean($payload['bl'] ?? null),
             'oc' => $this->clean($payload['oc'] ?? null),
@@ -58,6 +74,53 @@ class FizoResultController extends Controller
         Log::info(sprintf('Отправлены результаты ФИЗО на %s', $email));
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Проверяет, что запрос пришёл с сайта https://fizo2023.oficeru.ru.
+     * Браузер передаёт Origin (для AJAX) и/или Referer.
+     *
+     * @param Request $request
+     * @return bool
+     */
+    private function isAllowedOrigin(Request $request): bool
+    {
+        $origin = $request->headers->get('Origin');
+
+        if (is_string($origin) && trim($origin) !== '') {
+            return $this->normalizeOrigin($origin) === self::ALLOWED_ORIGIN;
+        }
+
+        $referer = $request->headers->get('Referer');
+
+        if (is_string($referer) && trim($referer) !== '') {
+            return $this->normalizeOrigin($referer) === self::ALLOWED_ORIGIN;
+        }
+
+        return false;
+    }
+
+    /**
+     * Приводит Origin или Referer к виду scheme://host[:port].
+     *
+     * @param string $url
+     * @return string
+     */
+    private function normalizeOrigin(string $url): string
+    {
+        $parts = parse_url(trim($url));
+
+        if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            return '';
+        }
+
+        $origin = strtolower($parts['scheme']) . '://' . strtolower($parts['host']);
+
+        if (isset($parts['port'])) {
+            $origin .= ':' . $parts['port'];
+        }
+
+        return $origin;
     }
 
     /**
@@ -84,6 +147,7 @@ class FizoResultController extends Controller
 
     /**
      * Собирает упражнения из полей upN / reN / blN.
+     * Упражнения с пустым результатом пропускаются.
      *
      * @param array $payload
      * @return array
@@ -95,10 +159,15 @@ class FizoResultController extends Controller
         foreach ($payload as $key => $value) {
             if (preg_match('/^up(\d+)$/', (string) $key, $matches)) {
                 $number = $matches[1];
+                $result = $this->clean($payload['re' . $number] ?? null);
+
+                if ($result === '') {
+                    continue;
+                }
 
                 $exercises[(int) $number] = [
                     'name' => $this->clean($value),
-                    'result' => $this->clean($payload['re' . $number] ?? null),
+                    'result' => $result,
                     'score' => $this->clean($payload['bl' . $number] ?? null),
                 ];
             }

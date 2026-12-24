@@ -33,24 +33,32 @@ class FizoResultApiTest extends TestCase
         ], $overrides);
     }
 
+    private function postFromCalculator(array $data)
+    {
+        return $this->withHeader('Origin', 'https://fizo2023.oficeru.ru')
+            ->postJson('/api/v1/fizo', $data);
+    }
+
     public function testJsonRequestSendsMarkdownTableMail(): void
     {
         Mail::fake();
 
-        $response = $this->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
+        $response = $this->postFromCalculator(['json_rez' => $this->payload()]);
 
         $response->assertOk()->assertJson(['success' => true]);
 
         Mail::assertSent(FizoResultMail::class, function (FizoResultMail $mail) {
             return $mail->hasTo('newcrossing@gmail.com')
-                && count($mail->data['exercises']) === 5
+                && count($mail->data['exercises']) === 3
                 && $mail->data['exercises'][0]['name'] === 'Упр. № 17 (Бег на 60 м)'
                 && $mail->data['exercises'][0]['result'] === '3'
                 && $mail->data['exercises'][0]['score'] === '100'
-                && $mail->data['exercises'][3]['name'] === 'Упр. № 51 (Общее контрольное упражнение на специальной полосе препятствий для военнослужащих)'
+                && $mail->data['exercises'][2]['name'] === 'Упр. № 23 (Бег на 400 м)'
+                && !in_array('Оценка за упражнение на ловкость (5,4,3,2)', array_column($mail->data['exercises'], 'name'), true)
                 && $mail->data['bl'] === '244'
                 && $mail->data['oc'] === '5'
-                && $mail->data['lv'] === 'высший уровень';
+                && $mail->data['lv'] === 'высший уровень'
+                && preg_match('/^\d{2}\.\d{2}\.\d{4}$/', $mail->data['date']) === 1;
         });
     }
 
@@ -58,7 +66,7 @@ class FizoResultApiTest extends TestCase
     {
         Mail::fake();
 
-        $response = $this->postJson('/api/v1/fizo', [
+        $response = $this->postFromCalculator([
             'json_rez' => json_encode($this->payload(), JSON_UNESCAPED_UNICODE),
         ]);
 
@@ -66,7 +74,7 @@ class FizoResultApiTest extends TestCase
 
         Mail::assertSent(FizoResultMail::class, function (FizoResultMail $mail) {
             return $mail->hasTo('newcrossing@gmail.com')
-                && count($mail->data['exercises']) === 5
+                && count($mail->data['exercises']) === 3
                 && $mail->data['bl'] === '244';
         });
     }
@@ -75,18 +83,62 @@ class FizoResultApiTest extends TestCase
     {
         Mail::fake();
 
-        $response = $this->postJson('/api/v1/fizo', ['json_rez' => 'not json']);
+        $response = $this->postFromCalculator(['json_rez' => 'not json']);
 
         $response->assertStatus(422)->assertJson(['success' => false]);
+        Mail::assertNothingSent();
+    }
+
+    public function testRequestFromForeignOriginIsRejected(): void
+    {
+        Mail::fake();
+
+        $response = $this->withHeader('Origin', 'https://evil.example')
+            ->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
+
+        $response->assertStatus(403)->assertJson(['success' => false]);
+        Mail::assertNothingSent();
+    }
+
+    public function testRequestWithoutOriginAndRefererIsRejected(): void
+    {
+        Mail::fake();
+
+        $response = $this->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
+
+        $response->assertStatus(403)->assertJson(['success' => false]);
+        Mail::assertNothingSent();
+    }
+
+    public function testRequestWithAllowedRefererIsAccepted(): void
+    {
+        Mail::fake();
+
+        $response = $this->withHeader('Referer', 'https://fizo2023.oficeru.ru/index.php?foo=bar')
+            ->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
+
+        $response->assertOk()->assertJson(['success' => true]);
+        Mail::assertSent(FizoResultMail::class);
+    }
+
+    public function testRequestWithInsecureRefererIsRejected(): void
+    {
+        Mail::fake();
+
+        $response = $this->withHeader('Referer', 'http://fizo2023.oficeru.ru/')
+            ->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
+
+        $response->assertStatus(403)->assertJson(['success' => false]);
         Mail::assertNothingSent();
     }
 
     public function testMailableRendersMarkdownTable(): void
     {
         $data = [
+            'date' => '24.12.2026',
             'exercises' => [
                 ['name' => 'Упр. № 17 (Бег на 60 м)', 'result' => '3', 'score' => '100'],
-                ['name' => 'Упр. № 51 (Полоса препятствий)', 'result' => '', 'score' => '0'],
+                ['name' => 'Упр. № 51 (Полоса препятствий)', 'result' => '1', 'score' => '0'],
             ],
             'bl' => '244',
             'oc' => '5',
@@ -99,13 +151,14 @@ class FizoResultApiTest extends TestCase
         $this->assertStringContainsString('Бег на 60 м', $html);
         $this->assertStringContainsString('244', $html);
         $this->assertStringContainsString('высший уровень', $html);
+        $this->assertStringContainsString('24.12.2026', $html);
     }
 
     public function testInvalidEmailIsRejected(): void
     {
         Mail::fake();
 
-        $response = $this->postJson('/api/v1/fizo', [
+        $response = $this->postFromCalculator([
             'json_rez' => $this->payload(['email' => 'not-an-email']),
         ]);
 
@@ -113,9 +166,21 @@ class FizoResultApiTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    public function testCorsPreflightAllowsFizoCalculatorOrigin(): void
+    {
+        $response = $this->withHeaders([
+            'Origin' => 'https://fizo2023.oficeru.ru',
+            'Access-Control-Request-Method' => 'POST',
+            'Access-Control-Request-Headers' => 'content-type',
+        ])->options('/api/v1/fizo');
+
+        $response->assertHeader('Access-Control-Allow-Origin', '*');
+    }
+
     public function testExerciseValuesAreEscaped(): void
     {
         $data = [
+            'date' => '24.12.2026',
             'exercises' => [
                 ['name' => '<script>alert(1)</script>', 'result' => '1', 'score' => '1'],
             ],
