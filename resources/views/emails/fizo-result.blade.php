@@ -10,8 +10,14 @@
 | {{ str_replace('|', '\|', $exercise['name']) }} | {{ $exercise['result'] !== '' ? str_replace('|', '\|', $exercise['result']) : '—' }} | {{ $exercise['score'] !== '' ? $exercise['score'] : '—' }} |
 @endforeach
 | **Общий балл** | | **{{ $data['bl'] !== '' ? $data['bl'] : '—' }}** |
-| **Оценка** | | **{{ $data['oc'] !== '' ? $data['oc'] : '—' }}** |
-| **Уровень** | | **{{ $data['lv'] !== '' ? $data['lv'] : '—' }}** |
 @endcomponent
+
+<div style="font-size:20px;font-weight:bold;line-height:28px;color:#3d4852;margin-top:20px;">
+Оценка: {{ $data['oc'] !== '' ? $data['oc'] : '—' }}
+</div>
+
+<div style="font-size:20px;font-weight:bold;line-height:28px;color:#3d4852;margin-top:8px;">
+Уровень: {{ $data['lv'] !== '' ? $data['lv'] : '—' }}
+</div>
 
 @endcomponent
