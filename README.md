@@ -7,6 +7,7 @@
 1. ``php composer.phar install``
 2. ``php artisan storage:link``
 3. ``php artisan optimize:clear``
+4. ``sudo ./set-permissions.sh``
 
 ## Полезное
 
