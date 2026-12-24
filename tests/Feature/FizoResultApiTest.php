@@ -47,7 +47,7 @@ class FizoResultApiTest extends TestCase
 
         $response->assertOk()->assertJson(['success' => true]);
 
-        Mail::assertSent(FizoResultMail::class, function (FizoResultMail $mail) {
+        Mail::assertQueued(FizoResultMail::class, function (FizoResultMail $mail) {
             return $mail->hasTo('newcrossing@gmail.com')
                 && count($mail->data['exercises']) === 3
                 && $mail->data['exercises'][0]['name'] === 'Упр. № 17 (Бег на 60 м)'
@@ -72,7 +72,7 @@ class FizoResultApiTest extends TestCase
 
         $response->assertOk()->assertJson(['success' => true]);
 
-        Mail::assertSent(FizoResultMail::class, function (FizoResultMail $mail) {
+        Mail::assertQueued(FizoResultMail::class, function (FizoResultMail $mail) {
             return $mail->hasTo('newcrossing@gmail.com')
                 && count($mail->data['exercises']) === 3
                 && $mail->data['bl'] === '244';
@@ -86,7 +86,7 @@ class FizoResultApiTest extends TestCase
         $response = $this->postFromCalculator(['json_rez' => 'not json']);
 
         $response->assertStatus(422)->assertJson(['success' => false]);
-        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 
     public function testRequestFromForeignOriginIsRejected(): void
@@ -97,7 +97,7 @@ class FizoResultApiTest extends TestCase
             ->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
 
         $response->assertStatus(403)->assertJson(['success' => false]);
-        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 
     public function testRequestWithoutOriginAndRefererIsRejected(): void
@@ -107,7 +107,7 @@ class FizoResultApiTest extends TestCase
         $response = $this->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
 
         $response->assertStatus(403)->assertJson(['success' => false]);
-        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 
     public function testRequestWithAllowedRefererIsAccepted(): void
@@ -118,7 +118,7 @@ class FizoResultApiTest extends TestCase
             ->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
 
         $response->assertOk()->assertJson(['success' => true]);
-        Mail::assertSent(FizoResultMail::class);
+        Mail::assertQueued(FizoResultMail::class);
     }
 
     public function testRequestWithInsecureRefererIsRejected(): void
@@ -129,7 +129,7 @@ class FizoResultApiTest extends TestCase
             ->postJson('/api/v1/fizo', ['json_rez' => $this->payload()]);
 
         $response->assertStatus(403)->assertJson(['success' => false]);
-        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 
     public function testMailableRendersMarkdownTable(): void
@@ -174,7 +174,7 @@ class FizoResultApiTest extends TestCase
         ]);
 
         $response->assertStatus(422)->assertJson(['success' => false]);
-        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 
     public function testCorsPreflightAllowsFizoCalculatorOrigin(): void

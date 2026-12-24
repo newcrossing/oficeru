@@ -61,7 +61,7 @@ class FizoResultController extends Controller
         ];
 
         try {
-            Mail::to($email)->send(new FizoResultMail($data));
+            Mail::to($email)->queue(new FizoResultMail($data));
         } catch (\Throwable $e) {
             Log::error(sprintf('Не удалось отправить результаты ФИЗО на %s: %s', $email, $e->getMessage()));
 
@@ -71,7 +71,7 @@ class FizoResultController extends Controller
             ], 500);
         }
 
-        Log::info(sprintf('Отправлены результаты ФИЗО на %s', $email));
+        Log::info(sprintf('Поставлена в очередь отправка результатов ФИЗО на %s', $email));
 
         return response()->json(['success' => true]);
     }
