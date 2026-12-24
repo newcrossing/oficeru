@@ -18,6 +18,8 @@ Route::get('/v1/db', [\App\Http\Controllers\Api\NewUserController::class, 'db'])
 
 Route::get('/newuser/{email}/{from}', [\App\Http\Controllers\Api\NewUserController::class, 'create']);
 
+Route::post('/v1/fizo', [\App\Http\Controllers\Api\FizoResultController::class, 'send']);
+
 Route::middleware('auth:api')->get('/user', function (Request $request) {
     return $request->user();
 });
